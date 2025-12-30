@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <title>踩地雷</title>
+
+  <style>
+    body {
+      font-family: Arial;
+      text-align: center;
+    }
+
+    #board {
+      display: grid;
+      grid-template-columns: repeat(8, 40px);
+      gap: 4px;
+      justify-content: center;
+      margin: 20px auto;
+    }
+
+    .cell {
+      width: 40px;
+      height: 40px;
+      background-color: #bbb;
+      line-height: 40px;
+      font-weight: bold;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .cell.revealed {
+      background-color: #eee;
+      cursor: default;
+    }
+
+    .cell.mine {
+      background-color: red;
+    }
+
+    .cell.flag {
+      background-color: #ffd;
+    }
+
+    button {
+      padding: 6px 12px;
+      font-size: 16px;
+    }
+  </style>
+</head>
+
+<body>
+  <h1>💣 踩地雷</h1>
+  <button onclick="resetGame()">重新開始</button>
+  <div id="board"></div>
+
+  <script>
+    const size = 8;
+    const mineCount = 10;
+    const board = document.getElementById("board");
+    let cells = [];
+
+    function resetGame() {
+      board.innerHTML = "";
+      cells = [];
+      createBoard();
+    }
+
+    function createBoard() {
+      board.style.gridTemplateColumns = `repeat(${size}, 40px)`;
+
+      for (let i = 0; i < size * size; i++) {
+        const cell = document.createElement("div");
+        cell.className = "cell";
+        cell.dataset.mine = "false";
+        cell.dataset.revealed = "false";
+        cell.dataset.flag = "false";
+
+        cell.addEventListener("click", () => reveal(cell));
+        cell.addEventListener("contextmenu", (e) => {
+          e.preventDefault();
+          toggleFlag(cell);
+        });
+
+        board.appendChild(cell);
+        cells.push(cell);
+      }
+
+      placeMines();
+      calculateNumbers();
+    }
+
+    function placeMines() {
+      let placed = 0;
+      while (placed < mineCount) {
+        const i = Math.floor(Math.random() * cells.length);
+        if (cells[i].dataset.mine === "false") {
+          cells[i].dataset.mine = "true";
+          placed++;
+        }
+      }
+    }
+
+    function calculateNumbers() {
+      cells.forEach((cell, index) => {
+        if (cell.dataset.mine === "true") return;
+
+        let count = 0;
+        getNeighbors(index).forEach(n => {
+          if (cells[n].dataset.mine === "true") count++;
+        });
+
+        cell.dataset.number = count;
+      });
+    }
+
+    function getNeighbors(index) {
+      const neighbors = [];
+      const row = Math.floor(index / size);
+      const col = index % size;
+
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          if (dr === 0 && dc === 0) continue;
+          const r = row + dr;
+          const c = col + dc;
+          if (r >= 0 && r < size && c >= 0 && c < size) {
+            neighbors.push(r * size + c);
+          }
+        }
+      }
+      return neighbors;
+    }
+
+    function reveal(cell) {
+      if (cell.dataset.revealed === "true" || cell.dataset.flag === "true") return;
+
+      cell.dataset.revealed = "true";
+      cell.classList.add("revealed");
+
+      if (cell.dataset.mine === "true") {
+        cell.classList.add("mine");
+        cell.textContent = "💣";
+        alert("💥 踩到地雷！");
+        revealAll();
+        return;
+      }
+
+      const num = cell.dataset.number;
+      if (num > 0) {
+        cell.textContent = num;
+      } else {
+        const index = cells.indexOf(cell);
+        getNeighbors(index).forEach(i => reveal(cells[i]));
+      }
+    }
+
+    function toggleFlag(cell) {
+      if (cell.dataset.revealed === "true") return;
+
+      if (cell.dataset.flag === "true") {
+        cell.dataset.flag = "false";
+        cell.classList.remove("flag");
+        cell.textContent = "";
+      } else {
+        cell.dataset.flag = "true";
+        cell.classList.add("flag");
+        cell.textContent = "🚩";
+      }
+    }
+
+    function revealAll() {
+      cells.forEach(cell => {
+        if (cell.dataset.mine === "true") {
+          cell.classList.add("mine");
+          cell.textContent = "💣";
+        }
+      });
+    }
+
+    resetGame();
+  </script>
+</body>
+</html>
